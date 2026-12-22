@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐾 Adopt Me Trade Checker — ценность петов и калькулятор обменов</title>
+<style>
+  :root{
+    --bg1:#eef3ff; --bg2:#fdeff7;
+    --primary:#6c5ce7; --primary-dark:#5344c9;
+    --green:#00b894; --red:#ff7675; --gold:#f5b301;
+    --card:#ffffff; --text:#2d3436; --muted:#7a8194;
+    --legendary:#f5b301; --ultra:#a34dd8; --rare:#3f7fe0; --uncommon:#2eb872; --common:#8a94a6;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{
+    font-family:'Segoe UI', 'Nunito', system-ui, sans-serif;
+    color:var(--text);
+    background:linear-gradient(160deg,var(--bg1),var(--bg2) 60%,#eafaf1);
+    min-height:100vh;
+  }
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(255,255,255,.85); backdrop-filter:blur(8px);
+    border-bottom:1px solid #e3e8f5;
+    padding:12px 24px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  .logo{font-size:22px; font-weight:800}
+  .logo span{color:var(--primary)}
+  .sub{color:var(--muted); font-size:13px}
+  .header-links{margin-left:auto; display:flex; gap:10px}
+  .btn{
+    border:none; cursor:pointer; border-radius:10px; font-weight:700;
+    padding:9px 14px; font-size:14px; transition:.15s;
+    background:var(--primary); color:#fff;
+  }
+  .btn:hover{background:var(--primary-dark); transform:translateY(-1px)}
+  .btn.ghost{background:#eef0fb; color:var(--primary)}
+  .btn.ghost:hover{background:#e0e4f8}
+  .btn.small{padding:5px 9px; font-size:12px; border-radius:8px}
+  .btn.green{background:var(--green)} .btn.green:hover{background:#019875}
+  .btn.danger{background:#ffe3e3; color:#c0392b} .btn.danger:hover{background:#ffd1d1}
+
+  main{max-width:1200px; margin:0 auto; padding:24px 20px 60px}
+  section{margin-bottom:36px}
+  h2{font-size:20px; margin-bottom:14px; display:flex; align-items:center; gap:8px}
+
+  /* ---------- Каталог ---------- */
+  .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px}
+  .toolbar input{
+    flex:1; min-width:220px; padding:10px 14px; border:2px solid #dfe4f3;
+    border-radius:12px; font-size:14px; outline:none;
+  }
+  .toolbar input:focus{border-color:var(--primary)}
+  .chips{display:flex; gap:8px; flex-wrap:wrap}
+  .chip{
+    padding:7px 13px; border-radius:999px; border:2px solid transparent;
+    background:#fff; cursor:pointer; font-weight:700; font-size:13px; color:var(--muted);
+  }
+  .chip.active{color:#fff}
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px;
+  }
+  .pet-card{
+    background:var(--card); border-radius:var(--radius); padding:12px;
+    box-shadow:0 4px 14px rgba(80,90,150,.08); border:1px solid #eef1f9;
+    display:flex; flex-direction:column; gap:8px; transition:.15s;
+  }
+  .pet-card:hover{transform:translateY(-3px); box-shadow:0 8px 20px rgba(80,90,150,.14)}
+  .pet-img{
+    height:110px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    overflow:hidden; font-size:52px;
+  }
+  .pet-img img{width:100%; height:100%; object-fit:contain}
+  .pet-name{font-weight:800; font-size:14px; line-height:1.2; min-height:2.4em}
+  .pet-meta{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .badge{font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; color:#fff}
+  .demand{font-size:11px; color:var(--muted); font-weight:700}
+  .pet-value{font-size:18px; font-weight:900; color:var(--primary)}
+  .pet-value small{font-size:11px; color:var(--muted); font-weight:700}
+  .card-actions{display:flex; gap:6px}
+  .card-actions .btn{flex:1}
+
+  /* ---------- Калькулятор ---------- */
+  .calc{
+    background:var(--card); border-radius:20px; padding:22px;
+    box-shadow:0 6px 24px rgba(80,90,150,.10);
+  }
+  .calc-grid{display:grid; grid-template-columns:1fr auto 1fr; gap:16px; align-items:start}
+  .side{background:#f8f9ff; border-radius:16px; padding:14px; border:2px dashed #dfe4f3}
+  .side h3{font-size:15px; margin-bottom:10px; display:flex; align-items:center; gap:6px}
+  .side.give h3{color:#c0392b} .side.receive h3{color:var(--green)}
+  .picker{position:relative; margin-bottom:12px}
+  .picker input{
+    width:100%; padding:10px 12px; border:2px solid #dfe4f3; border-radius:12px; font-size:14px; outline:none;
+  }
+  .picker input:focus{border-color:var(--primary)}
+  .suggest{
+    position:absolute; top:105%; left:0; right:0; z-index:30;
+    background:#fff; border:1px solid #e3e8f5; border-radius:12px; overflow:hidden;
+    box-shadow:0 10px 24px rgba(80,90,150,.18); max-height:260px; overflow-y:auto; display:none;
+  }
+  .suggest.open{display:block}
+  .suggest div{padding:9px 12px; cursor:pointer; font-size:13px; display:flex; justify-content:space-between; gap:8px}
+  .suggest div:hover{background:#f0f2ff}
+  .suggest .s-val{color:var(--primary); font-weight:800; white-space:nowrap}
+
+  .rows{display:flex; flex-direction:column; gap:8px; min-height:40px}
+  .row{
+    background:#fff; border:1px solid #e8ecf7; border-radius:12px; padding:8px 10px;
+    display:grid; grid-template-columns:36px 1fr auto; gap:10px; align-items:center;
+  }
+  .row .r-emoji{font-size:26px; text-align:center}
+  .row img{width:34px; height:34px; object-fit:contain}
+  .r-main{min-width:0}
+  .r-name{font-weight:800; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .r-toggles{display:flex; gap:5px; margin-top:4px; flex-wrap:wrap; align-items:center}
+  .r-toggles label{
+    font-size:11px; font-weight:800; padding:3px 7px; border-radius:8px; cursor:pointer;
+    background:#eef0fb; color:var(--muted); user-select:none; border:1.5px solid transparent;
+  }
+  .r-toggles input{display:none}
+  .r-toggles input:checked + span{color:#fff}
+  .r-toggles label:has(input:checked){background:var(--primary); color:#fff}
+  .r-toggles select{
+    font-size:11px; font-weight:700; border:1px solid #dfe4f3; border-radius:8px; padding:2px 4px; background:#fff;
+  }
+  .r-toggles input[type=number]{
+    width:56px; font-size:11px; font-weight:700; border:1px solid #dfe4f3; border-radius:8px; padding:3px 5px;
+  }
+  .r-qty{display:flex; align-items:center; gap:4px}
+  .r-qty button{
+    width:24px; height:24px; border:none; border-radius:8px; background:#eef0fb; font-weight:900; cursor:pointer; color:var(--primary);
+  }
+  .r-qty span{min-width:22px; text-align:center; font-weight:900}
+  .row-total{font-size:12px; color:var(--muted); font-weight:700; margin-top:3px}
+
+  .calc-mid{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding-top:34px}
+  .vs{font-size:26px; font-weight:900; color:var(--primary)}
+  .totals{display:flex; justify-content:space-around; margin:18px 0 8px; gap:10px; flex-wrap:wrap}
+  .total-box{text-align:center; padding:12px 22px; border-radius:14px; background:#f8f9ff; min-width:150px}
+  .total-box .t-label{font-size:12px; font-weight:800; color:var(--muted)}
+  .total-box .t-num{font-size:26px; font-weight:900}
+  .total-box.give .t-num{color:#c0392b} .total-box.receive .t-num{color:var(--green)}
+  .bars{height:14px; border-radius:999px; background:#eef0fb; overflow:hidden; display:flex; margin:6px 40px}
+  .bars .b-give{background:linear-gradient(90deg,#ff9a9a,#ff7675); height:100%}
+  .bars .b-receive{background:linear-gradient(90deg,#55efc4,#00b894); height:100%}
+  .verdict{
+    margin:16px auto 4px; max-width:640px; padding:16px 20px; border-radius:14px;
+    font-size:17px; font-weight:900; text-align:center;
+  }
+  .verdict.fair{background:#e7fbf1; color:#019875; border:2px solid #b6f2d9}
+  .verdict.win{background:#e7fbf1; color:#019875; border:2px solid #b6f2d9}
+  .verdict.lose{background:#ffecec; color:#c0392b; border:2px solid #ffc7c7}
+  .verdict.empty{background:#f0f1f7; color:var(--muted); border:2px dashed #dfe4f3}
+  .calc-actions{display:flex; justify-content:center; gap:10px; margin-top:14px; flex-wrap:wrap}
+
+  footer{
+    text-align:center; color:var(--muted); font-size:12.5px; padding:20px; line-height:1.7;
+  }
+  footer a{color:var(--primary); font-weight:700; text-decoration:none}
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    background:var(--text); color:#fff; padding:10px 18px; border-radius:12px;
+    font-size:13px; font-weight:700; opacity:0; pointer-events:none; transition:.25s; z-index:99;
+  }
+  .toast.show{opacity:.95}
+
+  @media(max-width:820px){
+    .calc-grid{grid-template-columns:1fr}
+    .calc-mid{flex-direction:row; padding-top:0}
+    .bars{margin:6px 10px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">🐾 Adopt<span>Me</span> Trade Checker</div>
+    <div class="sub">Ценность петов по данным <b>elvebredd.co</b> + калькулятор обменов</div>
+  </div>
+  <div class="header-links">
+    <button class="btn ghost" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">Каталог петов</button>
+    <button class="btn" onclick="document.getElementById('calc').scrollIntoView({behavior:'smooth'})">⚖️ Калькулятор обмена</button>
+    <a class="btn ghost" href="https://elvebredd.co/" target="_blank" rel="noopener">elvenbredd ↗</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ КАТАЛОГ ============ -->
+  <section id="catalog">
+    <h2>🗂️ Каталог петов и их ценность</h2>
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="🔍 Поиск пета (например, Shadow Dragon)..." oninput="renderCatalog()">
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="grid" id="petGrid"></div>
+  </section>
+
+  <!-- ============ КАЛЬКУЛЯТОР ============ -->
+  <section id="calc">
+    <h2>⚖️ Калькулятор обмена — выгодно или нет?</h2>
+    <div class="calc">
+
+      <div class="calc-grid">
+        <div class="side give">
+          <h3>📤 Ты отдаёшь</h3>
+          <div class="picker">
+            <input id="giveInput" type="text" placeholder="Добавить пета..." oninput="suggest('give',this)" onfocus="suggest('give',this)">
+            <div class="suggest" id="giveSuggest"></div>
+          </div>
+          <div class="rows" id="giveRows"></div>
+          <div class="total-box give" style="margin-top:12px; width:100%">
+            <div class="t-label">ИТОГО ЦЕННОСТИ</div>
+            <div class="t-num" id="giveTotal">0</div>
+          </div>
+        </div>
+
+        <div class="calc-mid">
+          <div class="vs">VS</div>
+          <button class="btn ghost" title="Поменять стороны местами" onclick="swapSides()">🔄</button>
+        </div>
+
+        <div class="side receive">
+          <h3>📥 Ты получаешь</h3>
+          <div class="picker">
+            <input id="receiveInput" type="text" placeholder="Добавить пета..." oninput="suggest('receive',this)" onfocus="suggest('receive',this)">
+            <div class="suggest" id="receiveSuggest"></div>
+          </div>
+          <div class="rows" id="receiveRows"></div>
+          <div class="total-box receive" style="margin-top:12px; width:100%">
+            <div class="t-label">ИТОГО ЦЕННОСТИ</div>
+            <div class="t-num" id="receiveTotal">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="totals">
+        <div class="total-box give"><div class="t-label">ОТДАЁШЬ</div><div class="t-num" id="giveTotal2">0</div></div>
+        <div class="total-box receive"><div class="t-label">ПОЛУЧАЕШЬ</div><div class="t-num" id="receiveTotal2">0</div></div>
+        <div class="total-box"><div class="t-label">РАЗНИЦА</div><div class="t-num" id="diffTotal">0</div></div>
+      </div>
+      <div class="bars"><div class="b-give" id="barGive" style="width:50%"></div><div class="b-receive" id="barReceive" style="width:50%"></div></div>
+      <div class="verdict empty" id="verdict">Добавь петов с обеих сторон, чтобы проверить обмен 👆</div>
+
+      <div class="calc-actions">
+        <button class="btn danger" onclick="clearAll()">🗑️ Очистить всё</button>
+        <button class="btn ghost" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">➕ Добавить из каталога</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Ценность петов — снапшот с <a href="https://elvebredd.co/" target="_blank" rel="noopener">elvebredd.co</a> (значения со временем меняются — актуальные проверяй на сайте; цену любого пета можно вручную поправить прямо в калькуляторе).<br>
+  Картинки петов — <a href="https://elvebredd.co/" target="_blank" rel="noopener">static.elvebredd.com</a>. Если картинка не загрузилась — покажется эмодзи-заглушка. Neon ≈ ×4, Mega ≈ ×10, Fly ≈ +4, Ride ≈ +3 (приблизительно).
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================== ДАННЫЕ ПЕТОВ (снапшот elvebredd.co) ================== */
+const RARITIES = {
+  'Legendary':  {color:'#f5b301', bg:'linear-gradient(135deg,#fff7dc,#ffe9a8)', emojiBg:'linear-gradient(135deg,#ffe9a8,#ffd45e)'},
+  'Ultra-Rare': {color:'#a34dd8', bg:'linear-gradient(135deg,#f3e8ff,#e6ccff)', emojiBg:'linear-gradient(135deg,#e6ccff,#cf9cf0)'},
+  'Rare':       {color:'#3f7fe0', bg:'linear-gradient(135deg,#e5efff,#ccdcff)', emojiBg:'linear-gradient(135deg,#ccdcff,#9cc0ff)'},
+  'Uncommon':   {color:'#2eb872', bg:'linear-gradient(135deg,#e3f9ee,#c4f2dc)', emojiBg:'linear-gradient(135deg,#c4f2dc,#8fe7bb)'},
+  'Common':     {color:'#8a94a6', bg:'linear-gradient(135deg,#f0f2f5,#dfe4ea)', emojiBg:'linear-gradient(135deg,#dfe4ea,#c8d0da)'},
+};
+
+const PETS = [
+  // ===== Легендарные =====
+  {id:'shadow_dragon',   name:'Shadow Dragon',   value:500, rarity:'Legendary', demand:9, emoji:'🐉'},
+  {id:'bat_dragon',      name:'Bat Dragon',      value:380, rarity:'Legendary', demand:8, emoji:'🦇'},
+  {id:'giraffe',         name:'Giraffe',         value:340, rarity:'Legendary', demand:7, emoji:'🦒'},
+  {id:'crow',            name:'Crow',            value:260, rarity:'Legendary', demand:7, emoji:'🐦‍⬛'},
+  {id:'parrot',          name:'Parrot',          value:250, rarity:'Legendary', demand:6, emoji:'🦜'},
+  {id:'owl',             name:'Owl',             value:205, rarity:'Legendary', demand:6, emoji:'🦉'},
+  {id:'frost_dragon',    name:'Frost Dragon',    value:180, rarity:'Legendary', demand:7, emoji:'❄️'},
+  {id:'evil_unicorn',    name:'Evil Unicorn',    value:130, rarity:'Legendary', demand:6, emoji:'🦄'},
+  {id:'queen_bee',       name:'Queen Bee',       value:125, rarity:'Legendary', demand:6, emoji:'🐝'},
+  {id:'golden_dragon',   name:'Golden Dragon',   value:100, rarity:'Legendary', demand:5, emoji:'🐲'},
+  {id:'arctic_reindeer', name:'Arctic Reindeer', value:90,  rarity:'Legendary', demand:5, emoji:'🦌'},
+  {id:'frost_fury',      name:'Frost Fury',      value:65,  rarity:'Legendary', demand:5, emoji:'🐉'},
+  {id:'golden_penguin',  name:'Golden Penguin',  value:65,  rarity:'Legendary', demand:4, emoji:'🐧'},
+  {id:'monkey_king',     name:'Monkey King',     value:60,  rarity:'Legendary', demand:4, emoji:'🐒'},
+  {id:'diamond_dragon',  name:'Diamond Dragon',  value:55,  rarity:'Legendary', demand:4, emoji:'💎'},
+  {id:'tigon',           name:'Tigon',           value:55,  rarity:'Legendary', demand:4, emoji:'🐅'},
+  {id:'diamond_griffin', name:'Diamond Griffin', value:50,  rarity:'Legendary', demand:4, emoji:'🦅'},
+  {id:'albino_monkey',   name:'Albino Monkey',   value:40,  rarity:'Legendary', demand:3, emoji:'🐒'},
+  {id:'turtle',          name:'Turtle',          value:38,  rarity:'Legendary', demand:4, emoji:'🐢'},
+  {id:'diamond_unicorn', name:'Diamond Unicorn', value:38,  rarity:'Legendary', demand:3, emoji:'🦄'},
+  {id:'robo_dog',        name:'Robo Dog',        value:35,  rarity:'Legendary', demand:4, emoji:'🤖'},
+  {id:'kangaroo',        name:'Kangaroo',        value:32,  rarity:'Legendary', demand:4, emoji:'🦘'},
+  {id:'king_bee',        name:'King Bee',        value:25,  rarity:'Legendary', demand:3, emoji:'🐝'},
+  {id:'business_monkey', name:'Business Monkey', value:15,  rarity:'Legendary', demand:2, emoji:'🐒'},
+  {id:'ninja_monkey',    name:'Ninja Monkey',    value:11,  rarity:'Legendary', demand:3, emoji:'🥷'},
+  {id:'cerberus',        name:'Cerberus',        value:12,  rarity:'Legendary', demand:4, emoji:'🐕'},
+  {id:'woolly_mammoth',  name:'Woolly Mammoth',  value:10,  rarity:'Legendary', demand:3, emoji:'🦣'},
+  {id:'toy_monkey',      name:'Toy Monkey',      value:7,   rarity:'Legendary', demand:2, emoji:'🧸'},
+  {id:'griffin',         name:'Griffin',         value:1.5, rarity:'Legendary', demand:2, emoji:'🦅'},
+  {id:'kitsune',         name:'Kitsune',         value:0.9, rarity:'Legendary', demand:3, emoji:'🦊'},
+  // ===== Ультра-редкие =====
+  {id:'blue_dog',        name:'Blue Dog',        value:7,   rarity:'Ultra-Rare', demand:3, emoji:'🐶'},
+  {id:'cow',             name:'Cow',             value:6,   rarity:'Ultra-Rare', demand:3, emoji:'🐄'},
+  {id:'golden_rat',      name:'Golden Rat',      value:4,   rarity:'Ultra-Rare', demand:2, emoji:'🐀'},
+  {id:'santa_dog',       name:'Santa Dog',       value:3,   rarity:'Ultra-Rare', demand:2, emoji:'🐕'},
+  {id:'woolly_rhino',    name:'Woolly Rhino',    value:2,   rarity:'Ultra-Rare', demand:1, emoji:'🦏'},
+  {id:'red_panda',       name:'Red Panda',       value:1.5, rarity:'Ultra-Rare', demand:1, emoji:'🐼'},
+  // ===== Редкие =====
+  {id:'unicorn',         name:'Unicorn',         value:0.6, rarity:'Rare', demand:1, emoji:'🦄'},
+  {id:'rat',             name:'Rat',             value:0.3, rarity:'Rare', demand:1, emoji:'🐀'},
+  {id:'rabbit',          name:'Rabbit',          value:0.15,rarity:'Rare', demand:1, emoji:'🐰'},
+  // ===== Необычные / Обычные =====
+  {id:'otter',           name:'Otter',           value:0.2, rarity:'Uncommon', demand:1, emoji:'🦦'},
+  {id:'buffalo',         name:'Buffalo',         value:0.1, rarity:'Uncommon', demand:1, emoji:'🐃'},
+  {id:'dog',             name:'Dog',             value:0.05,rarity:'Common', demand:1, emoji:'🐕'},
+  {id:'cat',             name:'Cat',             value:0.05,rarity:'Common', demand:1, emoji:'🐈'},
+];
+
+const FLY_BONUS = 4, RIDE_BONUS = 3, NEON_MULT = 4, MEGA_MULT = 10;
+
+/* ================== СОСТОЯНИЕ ================== */
+let state = {
+  give: [],     // {id, qty, fly, ride, mode, value}
+  receive: []
+};
+let activeFilter = 'Все';
+
+/* ================== УТИЛИТЫ ================== */
+const $ = id => document.getElementById(id);
+const petById = id => PETS.find(p => p.id === id);
+const imgUrl = id => `https://static.elvebredd.com/pets/${id}.png`;
+const fmt = n => {
+  n = Math.round(n * 100) / 100;
+  return Number.isInteger(n) ? n.toString() : n.toFixed(2);
+};
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+function imgFallback(el){ // вызывается onerror — ставим эмодзи-заглушку
+  const d = document.createElement('div');
+  d.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:inherit;';
+  d.textContent = el.dataset.emoji || '🐾';
+  el.replaceWith(d);
+}
+
+/* ================== КАТАЛОГ ================== */
+function renderChips(){
+  const rarities = ['Все', ...Object.keys(RARITIES)];
+  $('chips').innerHTML = rarities.map(r => {
+    const active = r === activeFilter;
+    const color = r === 'Все' ? 'var(--primary)' : RARITIES[r].color;
+    return `<button class="chip ${active?'active':''}" style="${active?`background:${color}`:''}"
+      onclick="setFilter('${r}')">${r === 'Все' ? '🐾 Все' : r}</button>`;
+  }).join('');
+}
+function setFilter(r){ activeFilter = r; renderChips(); renderCatalog(); }
+
+function renderCatalog(){
+  const q = $('search').value.trim().toLowerCase();
+  const list = PETS.filter(p =>
+    (activeFilter === 'Все' || p.rarity === activeFilter) &&
+    (!q || p.name.toLowerCase().includes(q))
+  );
+  $('petGrid').innerHTML = list.map(p => {
+    const R = RARITIES[p.rarity];
+    return `
+    <div class="pet-card">
+      <div class="pet-img" style="background:${R.bg}">
+        <img src="${imgUrl(p.id)}" alt="${p.name}" loading="lazy"
+        
